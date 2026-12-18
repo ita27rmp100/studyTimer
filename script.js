@@ -1,93 +1,165 @@
-// function to avoid empty localStorage's problem
-let modeInitial = {study:"60:00",lbreak:"10:00",sbreak:"05:00"}
-function LSgetItem(id){
-    if(localStorage.getItem(id)==null){
-        $("#counter").text(modeInitial[id])
-        localStorage.setItem(id,modeInitial[id])
+const modeDefaults = {
+    study: "60:00",
+    lbreak: "10:00",
+    sbreak: "05:00"
+};
+
+const counter = document.getElementById("counter");
+const status = document.getElementById("timerStatus");
+const range = document.getElementById("counterRange");
+const playButton = document.getElementById("ps");
+const playIcon = document.getElementById("psIcon");
+const alarm = document.getElementById("alarm");
+const modeButtons = [...document.querySelectorAll("[data-mode]")];
+
+let mode = "study";
+let remainingSeconds = 60 * 60;
+let endTime = null;
+let timerId = null;
+let isRunning = false;
+
+function getStoredDuration(id) {
+    const saved = localStorage.getItem(id);
+    if (!saved || !/^(\d{1,3}):([0-5]\d)$/.test(saved)) {
+        localStorage.setItem(id, modeDefaults[id]);
+        return parseDuration(modeDefaults[id]);
     }
-    else{
-        $('#counter').text(localStorage.getItem(id));
+    return parseDuration(saved);
+}
+
+function parseDuration(value) {
+    const [minutes, seconds] = value.split(":").map(Number);
+    return minutes * 60 + seconds;
+}
+
+function formatDuration(totalSeconds) {
+    const safeSeconds = Math.max(0, totalSeconds);
+    const hours = Math.floor(safeSeconds / 3600);
+    const minutes = Math.floor((safeSeconds % 3600) / 60);
+    const seconds = safeSeconds % 60;
+    return hours > 0
+        ? `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+        : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function renderTimer() {
+    const formatted = formatDuration(remainingSeconds);
+    counter.textContent = formatted;
+    counter.dateTime = `PT${remainingSeconds}S`;
+    document.title = `${formatted} - StudyTimer`;
+}
+
+function setRunningUI(running) {
+    playIcon.src = running ? "images/play.png" : "images/stop.png";
+    playButton.setAttribute("aria-label", running ? "Pause timer" : "Start timer");
+    range.disabled = running;
+    status.textContent = running ? "Focusing" : remainingSeconds === 0 ? "Time is up" : "Ready";
+}
+
+function stopTimer(showReady = true) {
+    if (isRunning && endTime) {
+        remainingSeconds = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+    }
+    clearInterval(timerId);
+    timerId = null;
+    isRunning = false;
+    endTime = null;
+    setRunningUI(false);
+    if (showReady) {
+        status.textContent = remainingSeconds === 0 ? "Time is up" : "Paused";
+    }
+    renderTimer();
+}
+
+function tick() {
+    remainingSeconds = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+    renderTimer();
+
+    if (remainingSeconds === 0) {
+        clearInterval(timerId);
+        timerId = null;
+        isRunning = false;
+        endTime = null;
+        setRunningUI(false);
+        status.textContent = "Time is up";
+        alarm.currentTime = 0;
+        alarm.play().catch(() => {});
     }
 }
-// change timer mode
-let modesID = ['study','lbreak','sbreak']
-let mode = 'study'
-function chmod(id){
-    LSgetItem(id)
-    mode = id
-    play = 0
-    playStop()
-    for(i=0;i<modesID.length;i++){
-        if(id==modesID[i]){
-            $(`#${id}`).addClass('btn-outline-dark')
-            $(`#${id}`).removeClass('btn-dark')
-        }
-        else{
-            $(`#${modesID[i]}`).addClass('btn-dark')
-            $(`#${modesID[i]}`).removeClass('btn-outline-dark')
-        }
+
+function startTimer() {
+    if (remainingSeconds === 0) {
+        remainingSeconds = getStoredDuration(mode);
     }
-    
+    isRunning = true;
+    endTime = Date.now() + remainingSeconds * 1000;
+    setRunningUI(true);
+    tick();
+    timerId = window.setInterval(tick, 250);
 }
-// stop / play the counter
-let stopPlayArr = ['play','stop']
-let play = 1
-let counting
-function playStop(){
-    // local function
-    let swap = () => {play = Math.abs(play-1);
-                        $("#ps").attr('src',`images/${stopPlayArr[play]}.png`)
-                        $("#counterRange").css("opacity",`${play}`)
-                        $("#counterRange").attr('disabled',!play)
-                    }
-    // Play or Stop
-    swap()
-    if(play==0){
-        let minSec = $("#counter").text().split(":")
-        let duration = Number(minSec[0])*60 + Number(minSec[1])
-        counting = setInterval(() => {
-            let minutes = Math.floor(duration/60)
-            let seconds = duration%60
-            $('#counter').text(`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
-            duration--
-        },999);
-        setTimeout(() => {
-            clearInterval(counting)
-            swap()
-            document.getElementById("alarm").play()
-        },(duration+1)*999.999);
-    }
-    else{
-        clearInterval(counting)
+
+function playStop() {
+    if (isRunning) {
+        stopTimer();
+    } else {
+        startTimer();
     }
 }
-// restart
-function restart(){
-    play = 0
-    $("#counter").text(localStorage.getItem(mode))
-    playStop()
+
+function resetTimer() {
+    clearInterval(timerId);
+    timerId = null;
+    isRunning = false;
+    endTime = null;
+    remainingSeconds = getStoredDuration(mode);
+    setRunningUI(false);
+    status.textContent = "Ready";
+    renderTimer();
 }
-// settings (change the timer start)
-function checkWidth(){
-    if($(document).width()<=700){
-        $('.wallpaper').attr('src','images/estinWP.jpg')
-    }
-    else{
-        $('.wallpaper').attr('src','images/estinWP-large.jpg')
-    }
+
+function changeMode(id) {
+    stopTimer(false);
+    mode = id;
+    remainingSeconds = getStoredDuration(id);
+
+    modeButtons.forEach((button) => {
+        const active = button.dataset.mode === id;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-selected", String(active));
+    });
+
+    const minutes = Math.floor(remainingSeconds / 60);
+    range.value = String(Math.min(300, Math.max(3, minutes)));
+    range.disabled = false;
+    status.textContent = "Ready";
+    renderTimer();
 }
-$(document).ready(
-    function() {
-        LSgetItem("study")
-        checkWidth()
-        $("label").addClass("btn p-3 active")
-        $('#counterRange').on('input', function() {
-            let counterVal = `${$(this).val()}:00`
-            $('#counter').text(counterVal);
-            localStorage.setItem(mode,`${$(this).val()}:00`)
-        });
-        $(window).resize(function(){
-            checkWidth()
-        })
-    }
-)
+
+function updateWallpaper() {
+    document.querySelector(".wallpaper").src =
+        window.innerWidth <= 700 ? "images/estinWP.jpg" : "images/estinWP-large.jpg";
+}
+
+modeButtons.forEach((button) => {
+    button.addEventListener("click", () => changeMode(button.dataset.mode));
+});
+
+playButton.addEventListener("click", playStop);
+document.getElementById("restart").addEventListener("click", resetTimer);
+
+range.addEventListener("input", () => {
+    const duration = Number(range.value) * 60;
+    remainingSeconds = duration;
+    localStorage.setItem(mode, `${range.value}:00`);
+    status.textContent = "Ready";
+    renderTimer();
+});
+
+window.addEventListener("resize", updateWallpaper);
+window.addEventListener("beforeunload", () => clearInterval(timerId));
+
+remainingSeconds = getStoredDuration(mode);
+range.value = String(Math.min(300, Math.max(3, Math.floor(remainingSeconds / 60))));
+setRunningUI(false);
+updateWallpaper();
+renderTimer();
