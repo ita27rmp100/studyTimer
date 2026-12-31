@@ -219,6 +219,7 @@ input[type="range"]:disabled {
 .mode-button:focus-visible,
 .control-button:focus-visible,
 .text-button:focus-visible,
+.help-close:focus-visible,
 .waves-toggle:focus-visible,
 .panel button:focus-visible,
 input:focus-visible,
@@ -524,6 +525,62 @@ kbd {
     min-width: 0;
     color: rgba(255, 255, 255, 0.72);
     font-size: 0.9rem;
+}
+
+.help-button {
+    margin-top: 12px;
+}
+
+.help {
+    width: min(520px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    padding: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 18px;
+    background: #17203a;
+    color: #fff;
+    line-height: 1.5;
+}
+
+.help::backdrop {
+    background: rgba(5, 8, 20, 0.7);
+}
+
+.help h2 {
+    margin: 0;
+    font-size: 1.35rem;
+}
+
+.help h3 {
+    margin: 18px 0 4px;
+    font-size: 1rem;
+}
+
+.help p,
+.help ul {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.94rem;
+}
+
+.help ul {
+    padding-left: 20px;
+}
+
+.help .help-note {
+    margin: 18px 0;
+}
+
+.help-close {
+    min-height: 44px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 10px;
+    background: #fff;
+    color: #17203a;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
 }
 
 /* While studying, everything that is not needed steps out of sight. */

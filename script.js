@@ -25,6 +25,7 @@ const autoStart = $("autoStart");
 const notify = $("notify");
 const fullscreenButton = $("fullscreen");
 const miniButton = $("mini");
+const help = $("help");
 const modeButtons = [...document.querySelectorAll("[data-mode]")];
 
 let mode = "study";
@@ -442,6 +443,10 @@ wavesButton.addEventListener("click", toggleWaves);
 fullscreenButton.addEventListener("click", toggleFullscreen);
 miniButton.addEventListener("click", toggleMini);
 goalInput.addEventListener("input", renderMini);
+$("helpOpen").addEventListener("click", () => help.showModal());
+help.addEventListener("click", (event) => {
+    if (event.target === help) help.close(); // a click on the backdrop
+});
 notify.addEventListener("change", changeNotify);
 autoStart.addEventListener("change", () => localStorage.setItem("autoStart", String(autoStart.checked)));
 goalInput.addEventListener("input", () => localStorage.setItem("goal", goalInput.value));
@@ -471,6 +476,7 @@ $("thoughtForm").addEventListener("submit", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
+    if (help.open) return;
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     const onCheckboxOrSlider = event.target.matches("input[type=range], input[type=checkbox]");
     if (event.target.matches("input") && !onCheckboxOrSlider) return;

@@ -78,6 +78,7 @@
                 <p id="todaySessions"></p>
                 <div class="cycle" id="cycle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
                 <p id="cycleText"></p>
+                <button type="button" class="text-button help-button" id="helpOpen">How this works</button>
             </section>
 
             <section class="panel quiet" aria-label="Options">
@@ -93,6 +94,31 @@
             <img src="https://cdn.ko-fi.com/cdn/kofi3.png?v=3" width="210" height="50" alt="Support on Ko-fi">
         </a>
     </main>
+
+    <dialog class="help" id="help" aria-labelledby="helpTitle">
+        <h2 id="helpTitle">How this works</h2>
+
+        <h3>Focused today</h3>
+        <ul>
+            <li>The time goes up only while the Studying timer is running. Pauses and breaks are not counted.</li>
+            <li>If you stop a session early, the time you studied still counts.</li>
+            <li>A session counts as finished when its timer reaches zero.</li>
+            <li>Each finished session fills one bar. After four, you get a long break and the bars start again.</li>
+            <li>Everything goes back to zero each new day.</li>
+        </ul>
+
+        <h3>Start the next session automatically</h3>
+        <p>When time is up, the next break or study session starts by itself. When this is off, the next one waits until you press start.</p>
+
+        <h3>Notify me when time is up</h3>
+        <p>Your browser shows a message if you are in another tab or app when the timer ends. It will ask for your permission first. The alarm rings either way.</p>
+
+        <p class="help-note">Your progress and settings are saved only in this browser.</p>
+        <form method="dialog">
+            <button class="help-close">Got it</button>
+        </form>
+    </dialog>
+
     <script src="waves.js"></script>
     <script src="script.js"></script>
 </body>
