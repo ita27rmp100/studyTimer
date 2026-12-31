@@ -29,6 +29,7 @@ let endTime = null;
 let isRunning = false;
 let countedFrom = 0; // remainingSeconds up to which focus time is already recorded
 let wavesOn = localStorage.getItem("wavesOn") === "true";
+let wakeLock = null;
 
 /* ---------- Storage ---------- */
 
@@ -150,6 +151,7 @@ function setRunningUI(running) {
     playIcon.src = running ? "images/play.png" : "images/stop.png";
     playButton.setAttribute("aria-label", running ? "Pause timer" : "Start timer");
     range.disabled = running;
+    document.body.classList.toggle("focusing", running && mode === "study");
     status.textContent = running ? runningLabels[mode] : "Ready";
 }
 
@@ -163,6 +165,7 @@ function halt() {
     endTime = null;
     oceanWaves.stop();
     renderWaves(false);
+    updateWakeLock();
     setRunningUI(false);
 }
 
@@ -209,6 +212,7 @@ function startTimer() {
         oceanWaves.play();
         renderWaves(true);
     }
+    updateWakeLock();
     renderTimer();
     ticker.start();
 }
@@ -268,6 +272,27 @@ function toggleWaves() {
 function applyWavesVolume() {
     // Squared, because loudness is not perceived linearly.
     oceanWaves.setVolume((Number(wavesVolume.value) / 100) ** 2 * 1.6);
+}
+
+/* ---------- Screen, notifications, fullscreen ---------- */
+
+async function updateWakeLock() {
+    if (!isRunning) {
+        wakeLock?.release().catch(() => {});
+        wakeLock = null;
+        return;
+    }
+    if (!("wakeLock" in navigator) || document.hidden || (wakeLock && !wakeLock.released)) return;
+    try {
+        const lock = await navigator.wakeLock.request("screen");
+        if (isRunning) {
+            wakeLock = lock;
+        } else {
+            lock.release();
+        }
+    } catch {
+        // Refused, for example on low battery. The timer still works.
+    }
 }
 
 /* ---------- Parked thoughts ---------- */
@@ -340,6 +365,7 @@ $("thoughtForm").addEventListener("submit", (event) => {
 
 document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
+    updateWakeLock(); // the browser drops the lock whenever the tab is hidden
     renderToday();
 });
 window.addEventListener("resize", updateWallpaper);

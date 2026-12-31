@@ -408,6 +408,35 @@ input[type="range"]:focus-visible {
     background: #aebeff;
 }
 
+/* While studying, everything that is not needed steps out of sight. */
+.wallpaper,
+.brand p,
+.mode-tabs,
+.duration-control,
+.quiet,
+.support-link {
+    transition: opacity 500ms ease, filter 500ms ease, visibility 500ms;
+}
+
+.focusing .wallpaper {
+    filter: brightness(0.16) saturate(0.6);
+}
+
+.focusing .brand p,
+.focusing .mode-tabs,
+.focusing .duration-control,
+.focusing .quiet,
+.focusing .support-link {
+    opacity: 0;
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}
+
 @media (max-width: 700px) {
     .timer-app {
         min-height: 100svh;
