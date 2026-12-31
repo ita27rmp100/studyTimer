@@ -27,6 +27,8 @@
                 <button type="button" class="mode-button" id="lbreak" data-mode="lbreak" role="tab" aria-selected="false">Long break</button>
             </div>
 
+            <input type="text" class="goal" id="goal" maxlength="120" autocomplete="off" aria-label="Goal for this session" placeholder="What will you work on?">
+
             <time id="counter" role="timer" aria-live="off" datetime="PT60M">60:00</time>
             <p id="timerStatus" class="timer-status" aria-live="polite">Ready</p>
 
@@ -56,6 +58,16 @@
         </section>
 
         <aside class="side" aria-label="Study helpers">
+            <section class="panel" aria-labelledby="thoughtTitle">
+                <h2 id="thoughtTitle">Distracted by a thought?</h2>
+                <p>Write it down, keep studying, and deal with it on your break.</p>
+                <form id="thoughtForm" class="thought-form">
+                    <input type="text" id="thought" maxlength="200" autocomplete="off" aria-label="Thought to save for later" placeholder="Reply to Sara">
+                    <button type="submit">Save</button>
+                </form>
+                <ul id="thoughtList" class="thought-list"></ul>
+            </section>
+
             <section class="panel quiet" aria-labelledby="todayTitle">
                 <h2 id="todayTitle">Focused today</h2>
                 <strong id="todayTime" class="today-time">0 min</strong>

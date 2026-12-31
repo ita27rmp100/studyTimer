@@ -19,6 +19,8 @@ const playIcon = $("psIcon");
 const alarm = $("alarm");
 const wavesButton = $("waves");
 const wavesVolume = $("wavesVolume");
+const goalInput = $("goal");
+const thoughtInput = $("thought");
 const modeButtons = [...document.querySelectorAll("[data-mode]")];
 
 let mode = "study";
@@ -268,6 +270,31 @@ function applyWavesVolume() {
     oceanWaves.setVolume((Number(wavesVolume.value) / 100) ** 2 * 1.6);
 }
 
+/* ---------- Parked thoughts ---------- */
+
+let thoughts = readJSON("thoughts", []);
+if (!Array.isArray(thoughts)) thoughts = [];
+
+function renderThoughts() {
+    localStorage.setItem("thoughts", JSON.stringify(thoughts));
+    $("thoughtList").replaceChildren(...thoughts.map((text, i) => {
+        const item = document.createElement("li");
+        const label = document.createElement("span");
+        label.textContent = text;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "Done";
+        remove.setAttribute("aria-label", `Done: ${text}`);
+        remove.addEventListener("click", () => {
+            thoughts.splice(i, 1);
+            renderThoughts();
+            thoughtInput.focus();
+        });
+        item.append(label, remove);
+        return item;
+    }));
+}
+
 /* ---------- Events ---------- */
 
 function updateWallpaper() {
@@ -285,6 +312,10 @@ modeButtons.forEach((button) => {
 playButton.addEventListener("click", playStop);
 $("restart").addEventListener("click", resetTimer);
 wavesButton.addEventListener("click", toggleWaves);
+goalInput.addEventListener("input", () => localStorage.setItem("goal", goalInput.value));
+goalInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") goalInput.blur();
+});
 
 wavesVolume.addEventListener("input", () => {
     localStorage.setItem("wavesVolume", wavesVolume.value);
@@ -298,6 +329,15 @@ range.addEventListener("input", () => {
     renderTimer();
 });
 
+$("thoughtForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = thoughtInput.value.trim();
+    if (!text) return;
+    thoughts.push(text);
+    thoughtInput.value = "";
+    renderThoughts();
+});
+
 document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
     renderToday();
@@ -309,10 +349,12 @@ window.addEventListener("pagehide", () => {
 
 /* ---------- Start ---------- */
 
+goalInput.value = localStorage.getItem("goal") ?? "";
 wavesVolume.value = localStorage.getItem("wavesVolume") ?? "50";
 
 applyWavesVolume();
 renderWaves(false);
 renderToday();
+renderThoughts();
 updateWallpaper();
 changeMode("study");
