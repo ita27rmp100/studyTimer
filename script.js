@@ -8,6 +8,7 @@ const runningLabels = {
     sbreak: "Short break",
     lbreak: "Long break"
 };
+const SESSIONS_PER_CYCLE = 4;
 
 const $ = (id) => document.getElementById(id);
 const counter = $("counter");
@@ -22,8 +23,17 @@ let mode = "study";
 let remainingSeconds = 60 * 60;
 let endTime = null;
 let isRunning = false;
+let countedFrom = 0; // remainingSeconds up to which focus time is already recorded
 
 /* ---------- Storage ---------- */
+
+function readJSON(key, fallback) {
+    try {
+        return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    } catch {
+        return fallback;
+    }
+}
 
 function getStoredDuration(id) {
     const saved = localStorage.getItem(id);
@@ -49,6 +59,11 @@ function formatDuration(totalSeconds) {
     return hours > 0
         ? `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
         : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function formatFocusTime(totalSeconds) {
+    const minutes = Math.floor(totalSeconds / 60);
+    return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
 /* ---------- Ticking ---------- */
@@ -85,6 +100,36 @@ const ticker = (() => {
     };
 })();
 
+/* ---------- Today's progress ---------- */
+
+function getToday() {
+    const now = new Date();
+    const date = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+    const saved = readJSON("today", null);
+    return saved?.date === date ? saved : { date, seconds: 0, sessions: 0 };
+}
+
+function recordFocus(finishedSession = false) {
+    if (mode !== "study") return;
+    const today = getToday();
+    today.seconds += Math.max(0, countedFrom - remainingSeconds);
+    if (finishedSession) today.sessions += 1;
+    countedFrom = remainingSeconds;
+    localStorage.setItem("today", JSON.stringify(today));
+    renderToday();
+}
+
+function renderToday() {
+    const { seconds, sessions } = getToday();
+    $("todayTime").textContent = formatFocusTime(seconds);
+    $("todaySessions").textContent = `${sessions} ${sessions === 1 ? "session" : "sessions"} finished`;
+
+    const inCycle = sessions % SESSIONS_PER_CYCLE;
+    const left = SESSIONS_PER_CYCLE - inCycle;
+    [...$("cycle").children].forEach((dot, i) => dot.classList.toggle("done", i < inCycle));
+    $("cycleText").textContent = `${left} more until a long break`;
+}
+
 /* ---------- Timer ---------- */
 
 function renderTimer() {
@@ -106,6 +151,7 @@ function setRunningUI(running) {
 function halt() {
     if (isRunning) {
         remainingSeconds = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+        recordFocus();
     }
     ticker.stop();
     isRunning = false;
@@ -119,14 +165,29 @@ function tick() {
     renderTimer();
     if (remainingSeconds === 0) {
         finishSession();
+    } else if (countedFrom - remainingSeconds >= 15) {
+        recordFocus();
     }
 }
 
 function finishSession() {
+    const finished = mode;
+    if (finished === "study") recordFocus(true);
     halt();
-    status.textContent = "Time is up";
+
+    let next = "study";
+    if (finished === "study") {
+        next = getToday().sessions % SESSIONS_PER_CYCLE === 0 ? "lbreak" : "sbreak";
+    }
+    changeMode(next);
+
+    const message = finished === "study"
+        ? "Session done. Rest your eyes and move a little."
+        : "Break over. Ready for the next session?";
     alarm.currentTime = 0;
     alarm.play().catch(() => {});
+
+    status.textContent = message;
 }
 
 function startTimer() {
@@ -134,6 +195,7 @@ function startTimer() {
         remainingSeconds = getStoredDuration(mode);
     }
     isRunning = true;
+    countedFrom = remainingSeconds;
     endTime = Date.now() + remainingSeconds * 1000;
     setRunningUI(true);
     renderTimer();
@@ -198,10 +260,18 @@ range.addEventListener("input", () => {
     renderTimer();
 });
 
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    renderToday();
+});
 window.addEventListener("resize", updateWallpaper);
+window.addEventListener("pagehide", () => {
+    if (isRunning) recordFocus();
+});
 
 /* ---------- Start ---------- */
 
 
+renderToday();
 updateWallpaper();
 changeMode("study");
