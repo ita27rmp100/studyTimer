@@ -24,6 +24,7 @@ const thoughtInput = $("thought");
 const autoStart = $("autoStart");
 const notify = $("notify");
 const fullscreenButton = $("fullscreen");
+const miniButton = $("mini");
 const modeButtons = [...document.querySelectorAll("[data-mode]")];
 
 let mode = "study";
@@ -331,6 +332,71 @@ function toggleFullscreen() {
     change.catch(() => {});
 }
 
+/* ---------- Mini window ---------- */
+
+// A small always-on-top window, so the timer stays visible over a PDF or notes.
+let mini = null;
+
+function renderMini() {
+    if (!mini) return;
+    mini.time.textContent = counter.textContent;
+    mini.goal.textContent = goalInput.value;
+    mini.status.textContent = status.textContent;
+    mini.icon.src = playIcon.src;
+    mini.button.setAttribute("aria-label", playButton.getAttribute("aria-label"));
+}
+
+async function toggleMini() {
+    if (mini) {
+        mini.window.close();
+        return;
+    }
+    let miniWindow;
+    try {
+        miniWindow = await documentPictureInPicture.requestWindow({ width: 320, height: 200 });
+    } catch {
+        return;
+    }
+    const page = miniWindow.document;
+    const styles = page.createElement("link");
+    styles.rel = "stylesheet";
+    styles.href = new URL("style.css", location.href).href;
+    page.head.append(styles);
+    page.title = "StudyTimer";
+    page.documentElement.lang = "en";
+    page.body.className = "mini";
+
+    const add = (tag, className, parent = page.body) => {
+        const element = page.createElement(tag);
+        element.className = className;
+        parent.append(element);
+        return element;
+    };
+    const goal = add("p", "mini-goal");
+    const time = add("time", "mini-time");
+    const row = add("div", "mini-row");
+    const button = add("button", "control-button", row);
+    const icon = add("img", "", button);
+    icon.alt = "";
+    const statusText = add("p", "mini-status", row);
+    button.type = "button";
+    button.addEventListener("click", playStop);
+
+    mini = { window: miniWindow, goal, time, status: statusText, button, icon };
+    miniButton.textContent = "Close mini window";
+    miniWindow.addEventListener("pagehide", () => {
+        mini = null;
+        miniButton.textContent = "Mini window";
+    });
+    renderMini();
+}
+
+// The mini window simply mirrors the main timer whenever it changes.
+const miniObserver = new MutationObserver(renderMini);
+[counter, status, playButton].forEach((element) => {
+    miniObserver.observe(element, { childList: true, attributes: true });
+});
+
 /* ---------- Parked thoughts ---------- */
 
 let thoughts = readJSON("thoughts", []);
@@ -374,6 +440,8 @@ playButton.addEventListener("click", playStop);
 $("restart").addEventListener("click", resetTimer);
 wavesButton.addEventListener("click", toggleWaves);
 fullscreenButton.addEventListener("click", toggleFullscreen);
+miniButton.addEventListener("click", toggleMini);
+goalInput.addEventListener("input", renderMini);
 notify.addEventListener("change", changeNotify);
 autoStart.addEventListener("change", () => localStorage.setItem("autoStart", String(autoStart.checked)));
 goalInput.addEventListener("input", () => localStorage.setItem("goal", goalInput.value));
@@ -441,6 +509,7 @@ if ("Notification" in window) {
     notify.closest("label").hidden = true;
 }
 fullscreenButton.hidden = !document.fullscreenEnabled;
+miniButton.hidden = !("documentPictureInPicture" in window);
 
 applyWavesVolume();
 renderWaves(false);
