@@ -17,6 +17,8 @@ const range = $("counterRange");
 const playButton = $("ps");
 const playIcon = $("psIcon");
 const alarm = $("alarm");
+const wavesButton = $("waves");
+const wavesVolume = $("wavesVolume");
 const modeButtons = [...document.querySelectorAll("[data-mode]")];
 
 let mode = "study";
@@ -24,6 +26,7 @@ let remainingSeconds = 60 * 60;
 let endTime = null;
 let isRunning = false;
 let countedFrom = 0; // remainingSeconds up to which focus time is already recorded
+let wavesOn = localStorage.getItem("wavesOn") === "true";
 
 /* ---------- Storage ---------- */
 
@@ -156,6 +159,8 @@ function halt() {
     ticker.stop();
     isRunning = false;
     endTime = null;
+    oceanWaves.stop();
+    renderWaves(false);
     setRunningUI(false);
 }
 
@@ -198,6 +203,10 @@ function startTimer() {
     countedFrom = remainingSeconds;
     endTime = Date.now() + remainingSeconds * 1000;
     setRunningUI(true);
+    if (mode === "study" && wavesOn) {
+        oceanWaves.play();
+        renderWaves(true);
+    }
     renderTimer();
     ticker.start();
 }
@@ -236,6 +245,29 @@ function changeMode(id) {
     renderTimer();
 }
 
+/* ---------- Ocean waves ---------- */
+
+function renderWaves(audible) {
+    wavesButton.setAttribute("aria-pressed", String(wavesOn));
+    $("wavesState").textContent = !wavesOn ? "Off" : audible ? "Playing" : "Plays while you study";
+}
+
+function toggleWaves() {
+    wavesOn = !wavesOn;
+    localStorage.setItem("wavesOn", String(wavesOn));
+    if (wavesOn) {
+        oceanWaves.play();
+    } else {
+        oceanWaves.stop();
+    }
+    renderWaves(wavesOn);
+}
+
+function applyWavesVolume() {
+    // Squared, because loudness is not perceived linearly.
+    oceanWaves.setVolume((Number(wavesVolume.value) / 100) ** 2 * 1.6);
+}
+
 /* ---------- Events ---------- */
 
 function updateWallpaper() {
@@ -252,6 +284,12 @@ modeButtons.forEach((button) => {
 
 playButton.addEventListener("click", playStop);
 $("restart").addEventListener("click", resetTimer);
+wavesButton.addEventListener("click", toggleWaves);
+
+wavesVolume.addEventListener("input", () => {
+    localStorage.setItem("wavesVolume", wavesVolume.value);
+    applyWavesVolume();
+});
 
 range.addEventListener("input", () => {
     remainingSeconds = Number(range.value) * 60;
@@ -271,7 +309,10 @@ window.addEventListener("pagehide", () => {
 
 /* ---------- Start ---------- */
 
+wavesVolume.value = localStorage.getItem("wavesVolume") ?? "50";
 
+applyWavesVolume();
+renderWaves(false);
 renderToday();
 updateWallpaper();
 changeMode("study");

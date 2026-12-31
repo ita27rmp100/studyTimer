@@ -43,6 +43,16 @@
                     <img src="images/restart.png" alt="">
                 </button>
             </div>
+
+            <div class="waves">
+                <button type="button" class="waves-toggle" id="waves" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M2 8c2.5-3 4.5-3 7 0s4.5 3 7 0 4-2.5 6-1M2 16c2.5-3 4.5-3 7 0s4.5 3 7 0 4-2.5 6-1"/>
+                    </svg>
+                    <span>Ocean waves<small id="wavesState">Off</small></span>
+                </button>
+                <input type="range" id="wavesVolume" min="5" max="100" value="50" aria-label="Ocean waves volume">
+            </div>
         </section>
 
         <aside class="side" aria-label="Study helpers">
@@ -60,6 +70,7 @@
             <img src="https://cdn.ko-fi.com/cdn/kofi3.png?v=3" width="210" height="50" alt="Support on Ko-fi">
         </a>
     </main>
+    <script src="waves.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

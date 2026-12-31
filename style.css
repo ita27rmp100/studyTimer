@@ -218,11 +218,52 @@ input[type="range"]:disabled {
 
 .mode-button:focus-visible,
 .control-button:focus-visible,
+.waves-toggle:focus-visible,
 .brand a:focus-visible,
 .support-link:focus-visible,
 input[type="range"]:focus-visible {
     outline: 3px solid #aebeff;
     outline-offset: 3px;
+}
+
+.waves {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(90px, 1fr);
+    align-items: center;
+    gap: 18px;
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.waves-toggle {
+    min-width: 218px;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    transition: background 160ms ease, color 160ms ease;
+}
+
+.waves-toggle small {
+    display: block;
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+.waves-toggle[aria-pressed="true"] {
+    background: #aebeff;
+    color: #17203a;
 }
 
 .side {
