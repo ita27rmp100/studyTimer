@@ -23,6 +23,7 @@ const goalInput = $("goal");
 const thoughtInput = $("thought");
 const autoStart = $("autoStart");
 const notify = $("notify");
+const fullscreenButton = $("fullscreen");
 const modeButtons = [...document.querySelectorAll("[data-mode]")];
 
 let mode = "study";
@@ -323,6 +324,13 @@ async function changeNotify() {
     localStorage.setItem("notify", String(notify.checked));
 }
 
+function toggleFullscreen() {
+    const change = document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen();
+    change.catch(() => {});
+}
+
 /* ---------- Parked thoughts ---------- */
 
 let thoughts = readJSON("thoughts", []);
@@ -365,6 +373,7 @@ modeButtons.forEach((button) => {
 playButton.addEventListener("click", playStop);
 $("restart").addEventListener("click", resetTimer);
 wavesButton.addEventListener("click", toggleWaves);
+fullscreenButton.addEventListener("click", toggleFullscreen);
 notify.addEventListener("change", changeNotify);
 autoStart.addEventListener("change", () => localStorage.setItem("autoStart", String(autoStart.checked)));
 goalInput.addEventListener("input", () => localStorage.setItem("goal", goalInput.value));
@@ -393,10 +402,28 @@ $("thoughtForm").addEventListener("submit", (event) => {
     renderThoughts();
 });
 
+document.addEventListener("keydown", (event) => {
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    const onCheckboxOrSlider = event.target.matches("input[type=range], input[type=checkbox]");
+    if (event.target.matches("input") && !onCheckboxOrSlider) return;
+    const key = event.key.toLowerCase();
+    if (key === " " && !event.target.closest("button, a, input")) {
+        event.preventDefault();
+        playStop();
+    } else if (key === "w") {
+        toggleWaves();
+    } else if (key === "f" && !fullscreenButton.hidden) {
+        toggleFullscreen();
+    }
+});
+
 document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
     updateWakeLock(); // the browser drops the lock whenever the tab is hidden
     renderToday();
+});
+document.addEventListener("fullscreenchange", () => {
+    fullscreenButton.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen";
 });
 window.addEventListener("resize", updateWallpaper);
 window.addEventListener("pagehide", () => {
@@ -413,6 +440,7 @@ if ("Notification" in window) {
 } else {
     notify.closest("label").hidden = true;
 }
+fullscreenButton.hidden = !document.fullscreenEnabled;
 
 applyWavesVolume();
 renderWaves(false);

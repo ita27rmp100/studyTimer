@@ -218,6 +218,7 @@ input[type="range"]:disabled {
 
 .mode-button:focus-visible,
 .control-button:focus-visible,
+.text-button:focus-visible,
 .waves-toggle:focus-visible,
 .panel button:focus-visible,
 input:focus-visible,
@@ -230,6 +231,18 @@ input[type="range"]:focus-visible {
 
 [hidden] {
     display: none !important;
+}
+
+.text-button {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 10px;
+    background: rgba(10, 15, 34, 0.5);
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.9rem;
 }
 
 .goal {
@@ -426,6 +439,24 @@ input[type="range"]:focus-visible {
     height: 18px;
     margin: 0;
     accent-color: #aebeff;
+}
+
+.panel .shortcuts {
+    margin-top: 8px;
+    font-size: 0.8rem;
+}
+
+kbd {
+    padding: 1px 6px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 5px;
+    font: inherit;
+}
+
+@media (hover: none) {
+    .shortcuts {
+        display: none;
+    }
 }
 
 /* While studying, everything that is not needed steps out of sight. */
