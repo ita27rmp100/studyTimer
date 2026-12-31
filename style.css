@@ -39,7 +39,10 @@ body {
 }
 
 .brand {
-    justify-self: start;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
 }
 
 .brand p {
@@ -110,7 +113,10 @@ body {
 }
 
 #counter {
-    margin: 34px 0 4px;
+    display: flex;
+    align-items: center;
+    height: clamp(4.25rem, 15vw, 7.25rem); /* same height with and without hours */
+    margin: 20px 0 4px;
     font-size: clamp(4.25rem, 15vw, 7.25rem);
     line-height: 1;
     font-weight: 800;
@@ -118,8 +124,13 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
+#counter.has-hours {
+    font-size: clamp(3.4rem, 13vw, 6.4rem);
+}
+
 .timer-status {
-    height: 24px;
+    min-height: 24px;
+    text-align: center;
     margin: 8px 0 22px;
     color: rgba(255, 255, 255, 0.68);
     font-size: 0.95rem;
@@ -140,6 +151,7 @@ body {
 
 input[type="range"] {
     width: 100%;
+    margin: 0;
     accent-color: #fff;
     cursor: pointer;
 }
@@ -214,8 +226,12 @@ input[type="range"]:focus-visible {
         padding: 22px 16px;
     }
 
+    .side {
+        width: min(520px, calc(100vw - 32px));
+    }
+
     #counter {
-        margin-top: 28px;
+        margin-top: 18px;
     }
 
     .brand {
@@ -230,6 +246,10 @@ input[type="range"]:focus-visible {
 
     #counter {
         font-size: 4.1rem;
+    }
+
+    #counter.has-hours {
+        font-size: 3.3rem;
     }
 
     .timer-card {

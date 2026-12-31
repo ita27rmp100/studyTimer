@@ -3,20 +3,27 @@ const modeDefaults = {
     lbreak: "10:00",
     sbreak: "05:00"
 };
+const runningLabels = {
+    study: "Focusing",
+    sbreak: "Short break",
+    lbreak: "Long break"
+};
 
-const counter = document.getElementById("counter");
-const status = document.getElementById("timerStatus");
-const range = document.getElementById("counterRange");
-const playButton = document.getElementById("ps");
-const playIcon = document.getElementById("psIcon");
-const alarm = document.getElementById("alarm");
+const $ = (id) => document.getElementById(id);
+const counter = $("counter");
+const status = $("timerStatus");
+const range = $("counterRange");
+const playButton = $("ps");
+const playIcon = $("psIcon");
+const alarm = $("alarm");
 const modeButtons = [...document.querySelectorAll("[data-mode]")];
 
 let mode = "study";
 let remainingSeconds = 60 * 60;
 let endTime = null;
-let timerId = null;
 let isRunning = false;
+
+/* ---------- Storage ---------- */
 
 function getStoredDuration(id) {
     const saved = localStorage.getItem(id);
@@ -26,6 +33,8 @@ function getStoredDuration(id) {
     }
     return parseDuration(saved);
 }
+
+/* ---------- Formatting ---------- */
 
 function parseDuration(value) {
     const [minutes, seconds] = value.split(":").map(Number);
@@ -42,10 +51,48 @@ function formatDuration(totalSeconds) {
         : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+/* ---------- Ticking ---------- */
+
+// Browsers slow page timers down in background tabs, which would make the alarm
+// late. A worker keeps ticking on time; a plain interval is the fallback.
+const ticker = (() => {
+    let worker = null;
+    let intervalId = null;
+    try {
+        const code = "let id;onmessage=(e)=>{clearInterval(id);if(e.data)id=setInterval(()=>postMessage(0),250)}";
+        worker = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+        worker.onmessage = () => tick();
+        worker.onerror = () => {
+            worker = null;
+            if (isRunning) ticker.start();
+        };
+    } catch {
+        worker = null;
+    }
+    return {
+        start() {
+            if (worker) {
+                worker.postMessage(true);
+            } else {
+                clearInterval(intervalId);
+                intervalId = setInterval(tick, 250);
+            }
+        },
+        stop() {
+            worker?.postMessage(false);
+            clearInterval(intervalId);
+        }
+    };
+})();
+
+/* ---------- Timer ---------- */
+
 function renderTimer() {
     const formatted = formatDuration(remainingSeconds);
+    if (counter.textContent === formatted) return;
     counter.textContent = formatted;
     counter.dateTime = `PT${remainingSeconds}S`;
+    counter.classList.toggle("has-hours", remainingSeconds >= 3600);
     document.title = `${formatted} - StudyTimer`;
 }
 
@@ -53,38 +100,33 @@ function setRunningUI(running) {
     playIcon.src = running ? "images/play.png" : "images/stop.png";
     playButton.setAttribute("aria-label", running ? "Pause timer" : "Start timer");
     range.disabled = running;
-    status.textContent = running ? "Focusing" : remainingSeconds === 0 ? "Time is up" : "Ready";
+    status.textContent = running ? runningLabels[mode] : "Ready";
 }
 
-function stopTimer(showReady = true) {
-    if (isRunning && endTime) {
+function halt() {
+    if (isRunning) {
         remainingSeconds = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
     }
-    clearInterval(timerId);
-    timerId = null;
+    ticker.stop();
     isRunning = false;
     endTime = null;
     setRunningUI(false);
-    if (showReady) {
-        status.textContent = remainingSeconds === 0 ? "Time is up" : "Paused";
-    }
-    renderTimer();
 }
 
 function tick() {
+    if (!isRunning) return; // a worker tick can arrive just after pausing
     remainingSeconds = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
     renderTimer();
-
     if (remainingSeconds === 0) {
-        clearInterval(timerId);
-        timerId = null;
-        isRunning = false;
-        endTime = null;
-        setRunningUI(false);
-        status.textContent = "Time is up";
-        alarm.currentTime = 0;
-        alarm.play().catch(() => {});
+        finishSession();
     }
+}
+
+function finishSession() {
+    halt();
+    status.textContent = "Time is up";
+    alarm.currentTime = 0;
+    alarm.play().catch(() => {});
 }
 
 function startTimer() {
@@ -94,31 +136,30 @@ function startTimer() {
     isRunning = true;
     endTime = Date.now() + remainingSeconds * 1000;
     setRunningUI(true);
-    tick();
-    timerId = window.setInterval(tick, 250);
+    renderTimer();
+    ticker.start();
 }
 
 function playStop() {
+    alarm.pause();
     if (isRunning) {
-        stopTimer();
+        halt();
+        status.textContent = "Paused";
+        renderTimer();
     } else {
         startTimer();
     }
 }
 
 function resetTimer() {
-    clearInterval(timerId);
-    timerId = null;
-    isRunning = false;
-    endTime = null;
+    alarm.pause();
+    halt();
     remainingSeconds = getStoredDuration(mode);
-    setRunningUI(false);
-    status.textContent = "Ready";
     renderTimer();
 }
 
 function changeMode(id) {
-    stopTimer(false);
+    halt();
     mode = id;
     remainingSeconds = getStoredDuration(id);
 
@@ -130,10 +171,10 @@ function changeMode(id) {
 
     const minutes = Math.floor(remainingSeconds / 60);
     range.value = String(Math.min(300, Math.max(3, minutes)));
-    range.disabled = false;
-    status.textContent = "Ready";
     renderTimer();
 }
+
+/* ---------- Events ---------- */
 
 function updateWallpaper() {
     document.querySelector(".wallpaper").src =
@@ -141,25 +182,26 @@ function updateWallpaper() {
 }
 
 modeButtons.forEach((button) => {
-    button.addEventListener("click", () => changeMode(button.dataset.mode));
+    button.addEventListener("click", () => {
+        alarm.pause();
+        changeMode(button.dataset.mode);
+    });
 });
 
 playButton.addEventListener("click", playStop);
-document.getElementById("restart").addEventListener("click", resetTimer);
+$("restart").addEventListener("click", resetTimer);
 
 range.addEventListener("input", () => {
-    const duration = Number(range.value) * 60;
-    remainingSeconds = duration;
+    remainingSeconds = Number(range.value) * 60;
     localStorage.setItem(mode, `${range.value}:00`);
     status.textContent = "Ready";
     renderTimer();
 });
 
 window.addEventListener("resize", updateWallpaper);
-window.addEventListener("beforeunload", () => clearInterval(timerId));
 
-remainingSeconds = getStoredDuration(mode);
-range.value = String(Math.min(300, Math.max(3, Math.floor(remainingSeconds / 60))));
-setRunningUI(false);
+/* ---------- Start ---------- */
+
+
 updateWallpaper();
-renderTimer();
+changeMode("study");
