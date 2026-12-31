@@ -228,6 +228,10 @@ input[type="range"]:focus-visible {
     outline-offset: 3px;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 .goal {
     width: 100%;
     margin-top: 18px;
@@ -406,6 +410,22 @@ input[type="range"]:focus-visible {
 
 .cycle i.done {
     background: #aebeff;
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+    font-size: 0.92rem;
+    cursor: pointer;
+}
+
+.option input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: #aebeff;
 }
 
 /* While studying, everything that is not needed steps out of sight. */

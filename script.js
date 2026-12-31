@@ -21,6 +21,8 @@ const wavesButton = $("waves");
 const wavesVolume = $("wavesVolume");
 const goalInput = $("goal");
 const thoughtInput = $("thought");
+const autoStart = $("autoStart");
+const notify = $("notify");
 const modeButtons = [...document.querySelectorAll("[data-mode]")];
 
 let mode = "study";
@@ -196,8 +198,13 @@ function finishSession() {
         : "Break over. Ready for the next session?";
     alarm.currentTime = 0;
     alarm.play().catch(() => {});
+    sendNotification(message);
 
-    status.textContent = message;
+    if (autoStart.checked) {
+        startTimer();
+    } else {
+        status.textContent = message;
+    }
 }
 
 function startTimer() {
@@ -295,6 +302,27 @@ async function updateWakeLock() {
     }
 }
 
+function sendNotification(message) {
+    if (!notify.checked || document.hasFocus()) return;
+    try {
+        new Notification("StudyTimer", { body: message, icon: "images/StudyTimerLogo.jpeg" });
+    } catch {
+        // Some mobile browsers do not allow notifications from a page.
+    }
+}
+
+async function changeNotify() {
+    if (notify.checked && Notification.permission !== "granted") {
+        const permission = await Notification.requestPermission();
+        if (permission !== "granted") {
+            notify.checked = false;
+            $("notifyHelp").hidden = false;
+        }
+    }
+    if (notify.checked) $("notifyHelp").hidden = true;
+    localStorage.setItem("notify", String(notify.checked));
+}
+
 /* ---------- Parked thoughts ---------- */
 
 let thoughts = readJSON("thoughts", []);
@@ -337,6 +365,8 @@ modeButtons.forEach((button) => {
 playButton.addEventListener("click", playStop);
 $("restart").addEventListener("click", resetTimer);
 wavesButton.addEventListener("click", toggleWaves);
+notify.addEventListener("change", changeNotify);
+autoStart.addEventListener("change", () => localStorage.setItem("autoStart", String(autoStart.checked)));
 goalInput.addEventListener("input", () => localStorage.setItem("goal", goalInput.value));
 goalInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") goalInput.blur();
@@ -376,7 +406,13 @@ window.addEventListener("pagehide", () => {
 /* ---------- Start ---------- */
 
 goalInput.value = localStorage.getItem("goal") ?? "";
+autoStart.checked = localStorage.getItem("autoStart") === "true";
 wavesVolume.value = localStorage.getItem("wavesVolume") ?? "50";
+if ("Notification" in window) {
+    notify.checked = localStorage.getItem("notify") === "true" && Notification.permission === "granted";
+} else {
+    notify.closest("label").hidden = true;
+}
 
 applyWavesVolume();
 renderWaves(false);
